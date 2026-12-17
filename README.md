@@ -1,27 +1,58 @@
 # Java Stock Inventory
 
-A Swing desktop program for tracking product stock. It adds and removes units, shows
-current quantities, and lists products that have reached their reorder level.
+A Swing desktop program for tracking product stock. Add and remove units, see quantities in a table, and check which products have reached their reorder level.
 
-- Rejects removals larger than the stock on hand.
-- Standard library only.
+## Project structure
+
+```
+java-stock-inventory/
+├── pom.xml
+├── README.md
+└── src/main/java/com/hvs0/stockinventory/
+    ├── Inventory.java   # stock rules and product model
+    └── Main.java        # Swing window
+```
 
 ## Requirements
 
-- JDK 17 or newer
+- JDK 17 or newer (JDK 21 was used for testing)
+- Maven 3.6 or newer (optional; the build also works with plain `javac`)
 
-## Build and run
+## Build
+
+With Maven (produces `target/java-stock-inventory-1.0.0.jar`):
+
+```sh
+mvn clean package
+```
+
+Without Maven, compile the sources into an `out` folder:
 
 ```sh
 mkdir -p out
-javac -d out src/*.java
-java -cp out Main
+javac -d out src/main/java/com/hvs0/stockinventory/*.java
 ```
 
-## Files
+## Run
 
-- `src/Inventory.java`: stock rules and the product model.
-- `src/Main.java`: the Swing window.
+With the jar built by Maven:
+
+```sh
+java -jar target/java-stock-inventory-1.0.0.jar
+```
+
+Or from the compiled `out` folder:
+
+```sh
+java -cp out com.hvs0.stockinventory.Main
+```
+
+Enter a product name and quantity, then press **Add stock** or **Remove stock**. For a new product, the reorder level is taken from the reorder field. The status line lists products at or below their reorder level. Removing more stock than is available shows an error.
+
+## Notes
+
+- The main class is `com.hvs0.stockinventory.Main`. It is set in `pom.xml` so the jar starts on its own.
+- Standard library only. There are no external dependencies.
 
 ## License
 

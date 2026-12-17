@@ -1,3 +1,5 @@
+package com.hvs0.stockinventory;
+
 import java.util.LinkedHashMap;
 import java.util.Map;
 
