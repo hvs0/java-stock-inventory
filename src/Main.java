@@ -1,58 +1,97 @@
-import java.util.Scanner;
+import java.awt.BorderLayout;
+import java.awt.FlowLayout;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
+import javax.swing.table.DefaultTableModel;
 
 /**
- * Interactive console front end for {@link Inventory}.
+ * Swing window for {@link Inventory}. Rows at or below their reorder level are
+ * listed in the status line.
  */
-public class Main {
+public class Main extends JFrame {
 
-    public static void main(String[] args) {
-        Inventory inventory = new Inventory();
-        Scanner in = new Scanner(System.in);
-        System.out.println("Stock inventory");
-        while (true) {
-            System.out.println("\n1) Add stock  2) Remove stock  3) Show stock  4) Reorder report  5) Quit");
-            System.out.print("Choose: ");
-            String choice = in.nextLine().trim();
-            try {
-                switch (choice) {
-                    case "1" -> {
-                        String name = ask(in, "Product name: ");
-                        int qty = Integer.parseInt(ask(in, "Quantity to add: "));
-                        int level = Integer.parseInt(ask(in, "Reorder level (used for new products): "));
-                        inventory.addStock(name, qty, level);
-                    }
-                    case "2" -> {
-                        String name = ask(in, "Product name: ");
-                        int qty = Integer.parseInt(ask(in, "Quantity to remove: "));
-                        inventory.removeStock(name, qty);
-                    }
-                    case "3" -> inventory.all().forEach(i ->
-                            System.out.printf("%-20s %5d%n", i.getName(), i.getQuantity()));
-                    case "4" -> {
-                        System.out.println("Products to reorder:");
-                        for (Inventory.Item i : inventory.all()) {
-                            if (i.needsReorder()) {
-                                System.out.printf("%-20s %5d (level %d)%n",
-                                        i.getName(), i.getQuantity(), i.getReorderLevel());
-                            }
-                        }
-                    }
-                    case "5" -> {
-                        System.out.println("Goodbye.");
-                        return;
-                    }
-                    default -> System.out.println("Unknown option.");
+    private final Inventory inventory = new Inventory();
+    private final JTextField nameField = new JTextField(14);
+    private final JTextField qtyField = new JTextField(6);
+    private final JTextField levelField = new JTextField(6);
+    private final JLabel status = new JLabel(" ");
+    private final DefaultTableModel model =
+            new DefaultTableModel(new Object[] {"Product", "Quantity", "Reorder level"}, 0) {
+                @Override
+                public boolean isCellEditable(int row, int column) {
+                    return false;
                 }
-            } catch (NumberFormatException e) {
-                System.out.println("Error: please enter a whole number.");
-            } catch (IllegalArgumentException e) {
-                System.out.println("Error: " + e.getMessage());
+            };
+
+    public Main() {
+        super("Stock Inventory");
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
+
+        JPanel controls = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        controls.add(new JLabel("Product:"));
+        controls.add(nameField);
+        controls.add(new JLabel("Qty:"));
+        controls.add(qtyField);
+        controls.add(new JLabel("Reorder level (new products):"));
+        controls.add(levelField);
+        JButton add = new JButton("Add stock");
+        add.addActionListener(e -> change(true));
+        JButton remove = new JButton("Remove stock");
+        remove.addActionListener(e -> change(false));
+        controls.add(add);
+        controls.add(remove);
+
+        JPanel root = new JPanel(new BorderLayout(10, 10));
+        root.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        root.add(controls, BorderLayout.NORTH);
+        root.add(new JScrollPane(new JTable(model)), BorderLayout.CENTER);
+        root.add(status, BorderLayout.SOUTH);
+        setContentPane(root);
+        setSize(640, 400);
+        setLocationRelativeTo(null);
+    }
+
+    private void change(boolean adding) {
+        try {
+            String name = nameField.getText().trim();
+            int qty = Integer.parseInt(qtyField.getText().trim());
+            if (adding) {
+                int level = levelField.getText().isBlank() ? 0 : Integer.parseInt(levelField.getText().trim());
+                inventory.addStock(name, qty, level);
+            } else {
+                inventory.removeStock(name, qty);
             }
+            qtyField.setText("");
+            refresh();
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "Quantity and reorder level must be whole numbers.");
+        } catch (IllegalArgumentException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage());
         }
     }
 
-    private static String ask(Scanner in, String prompt) {
-        System.out.print(prompt);
-        return in.nextLine().trim();
+    private void refresh() {
+        model.setRowCount(0);
+        StringBuilder low = new StringBuilder();
+        for (Inventory.Item item : inventory.all()) {
+            model.addRow(new Object[] {item.getName(), item.getQuantity(), item.getReorderLevel()});
+            if (item.needsReorder()) {
+                low.append(low.length() == 0 ? "" : ", ").append(item.getName());
+            }
+        }
+        status.setText(low.length() == 0 ? "Nothing needs reordering."
+                : "Reorder: " + low);
+    }
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> new Main().setVisible(true));
     }
 }

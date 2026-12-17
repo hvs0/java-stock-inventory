@@ -1,6 +1,6 @@
 # Java Stock Inventory
 
-A console program for tracking product stock. It adds and removes units, shows
+A Swing desktop program for tracking product stock. It adds and removes units, shows
 current quantities, and lists products that have reached their reorder level.
 
 - Rejects removals larger than the stock on hand.
@@ -21,7 +21,7 @@ java -cp out Main
 ## Files
 
 - `src/Inventory.java`: stock rules and the product model.
-- `src/Main.java`: the console menu.
+- `src/Main.java`: the Swing window.
 
 ## License
 
